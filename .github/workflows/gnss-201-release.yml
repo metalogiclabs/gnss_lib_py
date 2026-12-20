@@ -1,0 +1,30 @@
+name: gnss-201-release
+on:
+  push:
+    branches: [verify/gnss-201-release]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test release branch and candidate
+        run: |
+          set -euo pipefail
+          git checkout --detach b79eec722dd51d48a350c0e174d32cec94f8232e
+          git diff --check HEAD^ HEAD
+          git diff --stat HEAD^ HEAD
+          test "$(git rev-parse HEAD^)" = 22bd04b38d39d6cc2cc4d75bd57493ff04a1547a
+          python -m pip install . pytest pytest-cov
+          git checkout --detach 22bd04b38d39d6cc2cc4d75bd57493ff04a1547a
+          python -m pytest tests/utils/test_time_conversions.py -q --cov=gnss_lib_py.utils.time_conversions
+          git checkout --detach b79eec722dd51d48a350c0e174d32cec94f8232e
+          python -m pytest tests/utils/test_time_conversions.py -q --cov=gnss_lib_py.utils.time_conversions
